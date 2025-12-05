@@ -16,7 +16,11 @@ export interface FlightResult {
   };
   route: Array<{
     utc_departure: string;
+    return: number;
+    cityCodeFrom: string;
+    cityCodeTo: string;
   }>;
+  deep_link: string;
 }
 
 export const fetchResults = async (
@@ -30,7 +34,7 @@ export const fetchResults = async (
   const formattedDateTo = formatDate(dateRange.end);
   const departureDayString = createDayString(selectedDepartureDays);
   const returnDayString = createDayString(selectedReturnDays);
-  
+
   const flyToCities = cities.map(city => `city:${city}`).join(',');
 
   const params = {

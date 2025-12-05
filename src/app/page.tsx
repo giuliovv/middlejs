@@ -3,25 +3,23 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-
 import { DayPicker, DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
+import CitySelect from './components/CitySelect';
 
-const cities = ['ZRH', 'LON', 'VIE', 'MAD', 'VCE', 'BLQ'];
+import { cities } from './constants/cities';
 
 const HomePage: React.FC = () => {
   const router = useRouter();
-  
-  const [selectedCity1, setSelectedCity1] = useState<string | undefined>();
-  const [selectedCity2, setSelectedCity2] = useState<string | undefined>();
+
+  const [origins, setOrigins] = useState<string[]>(['', '']);
   const [isSelectedDeparture, setIsSelectedDeparture] = useState<boolean[]>(Array(7).fill(false));
   const [isSelectedReturn, setIsSelectedReturn] = useState<boolean[]>(Array(7).fill(false));
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
   const handleDayToggle = (
-    index: number, 
-    isSelected: boolean[], 
+    index: number,
+    isSelected: boolean[],
     setIsSelected: React.Dispatch<React.SetStateAction<boolean[]>>
   ) => {
     const updated = [...isSelected];
@@ -29,132 +27,174 @@ const HomePage: React.FC = () => {
     setIsSelected(updated);
   };
 
+  const addOrigin = () => {
+    if (origins.length < 4) {
+      setOrigins([...origins, '']);
+    }
+  };
+
+  const removeOrigin = (index: number) => {
+    if (origins.length > 2) {
+      const newOrigins = [...origins];
+      newOrigins.splice(index, 1);
+      setOrigins(newOrigins);
+    }
+  };
+
+  const updateOrigin = (index: number, value: string) => {
+    const newOrigins = [...origins];
+    newOrigins[index] = value;
+    setOrigins(newOrigins);
+  };
+
   const handleSearch = () => {
-    if (!selectedCity1 || !selectedCity2 || !dateRange?.from || !dateRange.to) {
-      alert("Please select both cities and a date range.");
+    if (origins.some(origin => !origin) || !dateRange?.from || !dateRange.to) {
+      alert("Please select all cities and a date range.");
       return;
     }
-  
+
     const query = new URLSearchParams({
-      city1: selectedCity1,
-      city2: selectedCity2,
+      origins: origins.join(','),
       departureDays: JSON.stringify(isSelectedDeparture),
       returnDays: JSON.stringify(isSelectedReturn),
       dateFrom: dateRange.from.toISOString(),
       dateTo: dateRange.to.toISOString(),
     }).toString();
-  
+
     router.push(`/search-result?${query}`);
   };
-
 
   const handleDateChange = (range: DateRange | undefined) => {
     setDateRange(range);
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-lg shadow-md p-6">
-        <header className="text-center mb-6">
-          <Image src="/images/icon.png" alt="Icon" width={80} height={80} className="mx-auto" />
-          <h1 className="text-2xl font-bold mt-4">Meet Halfway</h1>
-          <p className="text-gray-600">Find the best meeting point!</p>
-        </header>
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-4xl bg-white/80 backdrop-blur-md rounded-2xl shadow-2xl overflow-hidden border border-white/20">
 
-        <div className="space-y-4">
-          <div>
-            <label className="block mb-1 font-semibold">Your City</label>
-            <select
-              className="w-full border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={selectedCity1}
-              onChange={(e) => setSelectedCity1(e.target.value)}
-            >
-              <option value="">Select a city</option>
-              {cities.map(city => (
-                <option key={city} value={city}>{city}</option>
-              ))}
-            </select>
-          </div>
+        {/* Header Section */}
+        <div className="bg-gradient-to-r from-sky-500 to-indigo-600 p-8 text-center text-white">
+          <div className="text-6xl mb-4">✈️</div>
+          <h1 className="text-4xl font-extrabold tracking-tight mb-2">Meet Halfway</h1>
+          <p className="text-sky-100 text-lg">Find the perfect meeting point for you and your friends.</p>
+        </div>
 
-          <div>
-            <label className="block mb-1 font-semibold">Friend's City</label>
-            <select
-              className="w-full border border-gray-300 p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={selectedCity2}
-              onChange={(e) => setSelectedCity2(e.target.value)}
-            >
-              <option value="">Select a city</option>
-              {cities.map(city => (
-                <option key={city} value={city}>{city}</option>
-              ))}
-            </select>
-          </div>
+        <div className="p-8 space-y-8">
 
-          <div>
-            <h3 className="mb-1 font-semibold">Departure Days</h3>
-            <div className="flex space-x-2 overflow-x-auto">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => (
-                <button
-                  key={day}
-                  className={`px-3 py-1 border rounded-md text-sm ${
-                    isSelectedDeparture[index] ? 'bg-blue-500 text-white' : 'bg-white text-gray-700'
-                  } focus:outline-none focus:ring-2 focus:ring-blue-500`}
-                  onClick={() => handleDayToggle(index, isSelectedDeparture, setIsSelectedDeparture)}
-                  aria-pressed={isSelectedDeparture[index]}
-                >
-                  {day}
-                </button>
+          {/* Cities Selection */}
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <label className="block text-sm font-bold text-gray-700 uppercase tracking-wide">Where are you flying from?</label>
+              <div className="space-x-2">
+                {origins.length < 4 && (
+                  <button
+                    onClick={addOrigin}
+                    className="text-sm bg-sky-100 text-sky-700 px-3 py-1 rounded-full hover:bg-sky-200 transition-colors font-semibold"
+                  >
+                    + Add Friend
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {origins.map((origin, index) => (
+                <div key={index} className="relative group">
+                  <CitySelect
+                    cities={cities}
+                    value={origin}
+                    onChange={(val) => updateOrigin(index, val)}
+                    placeholder={`Select City ${index + 1}...`}
+                  />
+
+                  {origins.length > 2 && (
+                    <button
+                      onClick={() => removeOrigin(index)}
+                      className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Remove"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           </div>
 
-          <div>
-            <h3 className="mb-1 font-semibold">Return Days</h3>
-            <div className="flex space-x-2 overflow-x-auto">
-              {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => (
-                <button
-                  key={day}
-                  className={`px-3 py-1 border rounded-md text-sm ${
-                    isSelectedReturn[index] ? 'bg-blue-500 text-white' : 'bg-white text-gray-700'
-                  } focus:outline-none focus:ring-2 focus:ring-blue-500`}
-                  onClick={() => handleDayToggle(index, isSelectedReturn, setIsSelectedReturn)}
-                  aria-pressed={isSelectedReturn[index]}
-                >
-                  {day}
-                </button>
-              ))}
+          {/* Days Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Departure Days</h3>
+              <div className="flex flex-wrap gap-2">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => (
+                  <button
+                    key={day}
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ${isSelectedDeparture[index]
+                      ? 'bg-sky-500 text-white shadow-md transform scale-105'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    onClick={() => handleDayToggle(index, isSelectedDeparture, setIsSelectedDeparture)}
+                  >
+                    {day}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide mb-3">Return Days</h3>
+              <div className="flex flex-wrap gap-2">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => (
+                  <button
+                    key={day}
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ${isSelectedReturn[index]
+                      ? 'bg-indigo-500 text-white shadow-md transform scale-105'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                      }`}
+                    onClick={() => handleDayToggle(index, isSelectedReturn, setIsSelectedReturn)}
+                  >
+                    {day}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div>
-            <label className="block mb-1 font-semibold">Select Date Range</label>
-            <DayPicker
-              mode="range"
-              selected={dateRange}
-              onSelect={handleDateChange}
-              numberOfMonths={1}
-              modifiersClassNames={{
-                selected: 'bg-blue-500 text-white',
-                from: 'bg-blue-500 text-white',
-                to: 'bg-blue-500 text-white',
-              }}
-              className="rounded-md overflow-hidden shadow-inner"
-            />
+          {/* Date Picker */}
+          <div className="flex flex-col items-center">
+            <label className="block text-sm font-bold text-gray-700 uppercase tracking-wide mb-4">Select Date Range</label>
+            <div className="border rounded-xl p-4 bg-gray-50">
+              <DayPicker
+                mode="range"
+                selected={dateRange}
+                onSelect={handleDateChange}
+                numberOfMonths={2}
+                pagedNavigation
+                modifiersClassNames={{
+                  selected: 'bg-sky-500 text-white',
+                  range_start: 'bg-sky-600 text-white rounded-l-full',
+                  range_end: 'bg-sky-600 text-white rounded-r-full',
+                  range_middle: 'bg-sky-100 text-sky-900',
+                  today: 'text-sky-500 font-bold'
+                }}
+              />
+            </div>
           </div>
 
-          <div>
+          {/* Action Button */}
+          <div className="pt-4">
             <button
-              className={`w-full py-2 rounded-md text-white font-semibold ${
-                selectedCity1 && selectedCity2 && dateRange?.from && dateRange.to
-                  ? 'bg-green-500 hover:bg-green-600'
-                  : 'bg-green-300 cursor-not-allowed'
-              } focus:outline-none focus:ring-2 focus:ring-green-500`}
+              className={`w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg transition-all duration-300 transform ${!origins.some(o => !o) && dateRange?.from && dateRange.to
+                ? 'bg-gradient-to-r from-orange-400 to-pink-500 hover:scale-[1.02] hover:shadow-xl'
+                : 'bg-gray-300 cursor-not-allowed'
+                }`}
               onClick={handleSearch}
-              disabled={!selectedCity1 || !selectedCity2 || !dateRange?.from || !dateRange.to}
+              disabled={origins.some(o => !o) || !dateRange?.from || !dateRange.to}
             >
-              Search
+              Find Meeting Point 🚀
             </button>
           </div>
+
         </div>
       </div>
     </div>
